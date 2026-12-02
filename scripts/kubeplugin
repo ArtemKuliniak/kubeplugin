@@ -1,0 +1,29 @@
+#!/bin/bash
+# Usage: kubectl kubeplugin [pod|node] [namespace]
+# Output: Resource, Namespace, Name, CPU, Memory
+
+RESOURCE_TYPE=${1:-pod}
+NAMESPACE=${2:-default}
+
+case "$RESOURCE_TYPE" in
+  pod)
+    NS_FLAG="-n $NAMESPACE"
+    MEM_COL=3
+    ;;
+  node)
+    NS_FLAG=""
+    MEM_COL=4
+    NAMESPACE="-"
+    ;;
+  *)
+    echo "Usage: kubectl kubeplugin [pod|node] [namespace]" >&2
+    exit 1
+    ;;
+esac
+
+{
+  echo "Resource, Namespace, Name, CPU, Memory"
+  kubectl top "$RESOURCE_TYPE" $NS_FLAG --no-headers |
+    awk -v res="$RESOURCE_TYPE" -v ns="${NAMESPACE}" -v mem="$MEM_COL" \
+      '{print res", "ns", "$1", "$2", "$mem}'
+} | column -t
